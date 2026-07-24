@@ -15,6 +15,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Peerstack Attendance | Davamiyyət Portalı",
   description: "Peerstack Academy Tələbələr üçün Davamiyyət Portalı",
+  icons: {
+    icon: "/Peerstack_icon_transparent_bg.png",
+  },
 };
 
 export const viewport: Viewport = {
