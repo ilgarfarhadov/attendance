@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import {
   Search,
   User,
-  GraduationCap,
   Calendar,
   CheckCircle2,
   Clock,
@@ -54,10 +54,12 @@ export default function Home() {
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
-        setData(parsed);
-        if (!navigator.onLine) {
-          setIsOfflineData(true);
-        }
+        setTimeout(() => {
+          setData(parsed);
+          if (!navigator.onLine) {
+            setIsOfflineData(true);
+          }
+        }, 0);
       } catch {
         localStorage.removeItem(LOCAL_STORAGE_KEY);
       }
@@ -151,6 +153,35 @@ export default function Home() {
     return isNaN(num) ? 0 : Math.min(100, Math.max(0, num));
   };
 
+  const getLastClassStatus = () => {
+    if (!data || !data.dailyLogs || data.dailyLogs.length === 0) return null;
+    const lastLog = data.dailyLogs[data.dailyLogs.length - 1];
+    const st = lastLog.status.toLowerCase();
+    
+    let badgeBg = "bg-slate-800 text-slate-300 border-slate-700";
+    const text = lastLog.status;
+    const label = `${lastLog.date}: `;
+
+    if (st.includes("present") || st === "p") {
+      badgeBg = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+    } else if (st.includes("late") || st === "l") {
+      badgeBg = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+    } else if (st.includes("absent") || st === "a") {
+      badgeBg = "bg-rose-500/10 text-rose-400 border-rose-500/20";
+    } else if (st.includes("excused") || st === "e") {
+      badgeBg = "bg-blue-500/10 text-blue-400 border-blue-500/20";
+    } else if (st.includes("online")) {
+      badgeBg = "bg-purple-500/10 text-purple-400 border-purple-500/20";
+    }
+
+    return (
+      <span className={`inline-flex items-center gap-1 text-[11px] sm:text-xs px-2 py-0.5 rounded-md font-semibold border ${badgeBg}`}>
+        <span className="opacity-70">{label}</span>
+        <span>{text}</span>
+      </span>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-indigo-900/30 via-purple-900/10 to-transparent blur-3xl -z-10 pointer-events-none" />
@@ -159,16 +190,15 @@ export default function Home() {
       {/* Header */}
       <header className="border-b border-slate-800/80 bg-slate-900/40 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h1 className="font-bold text-base sm:text-lg bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent leading-tight">
-                Peerstack Academy
-              </h1>
-              <p className="text-[10px] sm:text-xs text-slate-400 font-medium">Tələbə Portalı</p>
-            </div>
+          <div className="flex items-center">
+            <Image
+              src="/Peerstack_logotype_white.png"
+              alt="Peerstack Academy Tələbə Portalı"
+              width={160}
+              height={32}
+              className="h-7 sm:h-8 w-auto object-contain"
+              priority
+            />
           </div>
 
           <span
@@ -268,7 +298,10 @@ export default function Home() {
                   <User className="w-6 h-6 sm:w-7 sm:h-7" />
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-white leading-tight">{data.fullName}</h3>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="text-lg sm:text-xl font-bold text-white leading-tight">{data.fullName}</h3>
+                    {getLastClassStatus()}
+                  </div>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <span className="text-[11px] sm:text-xs font-mono bg-slate-800 px-2.5 py-0.5 rounded-md text-indigo-300 font-semibold border border-slate-700">
                       {data.contractNumber}
