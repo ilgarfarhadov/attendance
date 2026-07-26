@@ -2,21 +2,44 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #09090b;
+
+  /* Green-White Design System Tokens */
+  --primary: #009966;
+  --primary-hover: #008e57;
+  --primary-active: #008055;
+  --primary-light-bg: #ECFDF5;
+
+  /* Card & Surfaces */
+  --card-bg: #FCFDFF;
+  
+  /* Status Colors */
+  --success-bg: #ECFDF5;
+  --success-border: #D1FAE5;
+  --success-text: #065F46;
+
+  --info-bg: #EFF6FF;
+  --info-border: #DBEAFE;
+  --info-text: #1E40AF;
+
+  --error-bg: #FEF2F2;
+  --error-border: #FEE2E2;
+  --error-text: #991B1B;
+
+  --warning-bg: #FFFBEB;
+  --warning-border: #FEF3C7;
+  --warning-text: #92400E;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: #009966;
+  --color-primary-hover: #008e57;
+  --color-primary-active: #008055;
+  --color-card: #FCFDFF;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
@@ -24,3 +47,4 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
