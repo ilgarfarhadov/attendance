@@ -29,11 +29,11 @@ interface SheetCache {
 
 const memoryCache: Record<string, SheetCache> = {};
 
-async function fetchSheetRows(sheetName: string): Promise<(string | number)[][] | null> {
+async function fetchSheetRows(sheetName: string, bypassCache = false): Promise<(string | number)[][] | null> {
   const now = Date.now();
   const cached = memoryCache[sheetName];
 
-  if (cached && (now - cached.time < CACHE_TTL)) {
+  if (!bypassCache && cached && (now - cached.time < CACHE_TTL)) {
     return cached.rows;
   }
 
@@ -99,14 +99,14 @@ async function fetchSheetRows(sheetName: string): Promise<(string | number)[][] 
   return memoryCache[sheetName]?.rows || null;
 }
 
-export async function getStudentAttendance(contractInput: string): Promise<StudentAttendance | null> {
+export async function getStudentAttendance(contractInput: string, all = false): Promise<StudentAttendance | null> {
   let cleanInput = contractInput.trim().toUpperCase();
   if (!cleanInput.startsWith('PS290MQ')) {
     cleanInput = `PS290MQ${cleanInput}`;
   }
 
   // 1. Fetch Dashboard data for overall and monthly percentages
-  const dashboardRows = await fetchSheetRows('Dashboard');
+  const dashboardRows = await fetchSheetRows('Dashboard', all);
   if (!dashboardRows || dashboardRows.length < 2) return null;
 
   const headerRow = dashboardRows[0] || [];
@@ -130,7 +130,7 @@ export async function getStudentAttendance(contractInput: string): Promise<Stude
   let detectedShift = '';
 
   for (const shift of shiftNames) {
-    const shiftRows = await fetchSheetRows(shift);
+    const shiftRows = await fetchSheetRows(shift, all);
     if (!shiftRows || shiftRows.length < 2) continue;
 
     const shiftHeader = shiftRows[0] || [];
@@ -142,7 +142,7 @@ export async function getStudentAttendance(contractInput: string): Promise<Stude
 
       if (rowContract === cleanInput) {
         detectedShift = shift;
-        dailyLogs = extractDailyLogs(shiftHeader, row);
+        dailyLogs = extractDailyLogs(shiftHeader, row, all);
         break;
       }
     }
@@ -158,8 +158,8 @@ export async function getStudentAttendance(contractInput: string): Promise<Stude
 }
 
 // Extract daily lesson attendance status from date headers (e.g. 1-Jul-2026)
-// Filters to return ONLY current month and previous month records
-function extractDailyLogs(headerRow: (string | number)[], studentRow: (string | number)[]): DailyAttendanceRecord[] {
+// Filters to return ONLY current month and previous month records, unless all is true
+function extractDailyLogs(headerRow: (string | number)[], studentRow: (string | number)[], all = false): DailyAttendanceRecord[] {
   const logs: DailyAttendanceRecord[] = [];
 
   const now = new Date();
@@ -179,24 +179,31 @@ function extractDailyLogs(headerRow: (string | number)[], studentRow: (string | 
   const currentMonthStr = monthNamesShort[currentMonth];
   const prevMonthStr = monthNamesShort[prevMonth];
 
-  for (let c = 1; c < headerRow.length; c++) {
+  for (let c = 4; c < headerRow.length; c++) {
     const dateHeader = (headerRow[c] || '').toString().trim();
     if (!dateHeader) continue;
 
     const statusVal = (studentRow[c] || '').toString().trim();
     if (!statusVal) continue;
 
-    const lowerHeader = dateHeader.toLowerCase();
-
-    // Check if the date string belongs to current month or previous month
-    const isCurrentMonth = lowerHeader.includes(currentMonthStr) && (lowerHeader.includes(currentYear.toString()) || !lowerHeader.includes('202'));
-    const isPrevMonth = lowerHeader.includes(prevMonthStr) && (lowerHeader.includes(prevMonthYear.toString()) || !lowerHeader.includes('202'));
-
-    if (isCurrentMonth || isPrevMonth) {
+    if (all) {
       logs.push({
         date: dateHeader,
         status: statusVal,
       });
+    } else {
+      const lowerHeader = dateHeader.toLowerCase();
+
+      // Check if the date string belongs to current month or previous month
+      const isCurrentMonth = lowerHeader.includes(currentMonthStr) && (lowerHeader.includes(currentYear.toString()) || !lowerHeader.includes('202'));
+      const isPrevMonth = lowerHeader.includes(prevMonthStr) && (lowerHeader.includes(prevMonthYear.toString()) || !lowerHeader.includes('202'));
+
+      if (isCurrentMonth || isPrevMonth) {
+        logs.push({
+          date: dateHeader,
+          status: statusVal,
+        });
+      }
     }
   }
 

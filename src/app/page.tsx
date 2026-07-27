@@ -47,6 +47,10 @@ export default function Home() {
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [data, setData] = useState<StudentAttendance | null>(null);
   const [isOfflineData, setIsOfflineData] = useState<boolean>(false);
+  const [showAllLogs, setShowAllLogs] = useState(false);
+  const [allLogs, setAllLogs] = useState<DailyAttendanceRecord[] | null>(null);
+  const [loadingAllLogs, setLoadingAllLogs] = useState(false);
+  const [errorAllLogs, setErrorAllLogs] = useState<string | null>(null);
 
   useEffect(() => {
     const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -56,6 +60,9 @@ export default function Home() {
         const parsed = JSON.parse(savedData);
         setTimeout(() => {
           setData(parsed);
+          setShowAllLogs(false);
+          setAllLogs(null);
+          setErrorAllLogs(null);
           if (!navigator.onLine) {
             setIsOfflineData(true);
           }
@@ -97,6 +104,9 @@ export default function Home() {
           const parsed: StudentAttendance = JSON.parse(savedData);
           if (parsed.contractNumber.toUpperCase() === fullContract) {
             setData(parsed);
+            setShowAllLogs(false);
+            setAllLogs(null);
+            setErrorAllLogs(null);
             setIsOfflineData(true);
             setLoading(false);
             return;
@@ -120,6 +130,9 @@ export default function Home() {
 
       setData(result);
       setIsOfflineData(false);
+      setShowAllLogs(false);
+      setAllLogs(null);
+      setErrorAllLogs(null);
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(result));
     } catch (err: unknown) {
       const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -128,6 +141,9 @@ export default function Home() {
           const parsed: StudentAttendance = JSON.parse(savedData);
           if (parsed.contractNumber.toUpperCase() === fullContract) {
             setData(parsed);
+            setShowAllLogs(false);
+            setAllLogs(null);
+            setErrorAllLogs(null);
             setIsOfflineData(true);
             setLoading(false);
             return;
@@ -144,6 +160,35 @@ export default function Home() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleLogs = async (showAll: boolean) => {
+    if (showAll) {
+      setShowAllLogs(true);
+      if (!allLogs && data) {
+        setLoadingAllLogs(true);
+        setErrorAllLogs(null);
+        try {
+          const res = await fetch(`/api/attendance?contract=${encodeURIComponent(data.contractNumber)}&all=true`, {
+            headers: {
+              'Cache-Control': 'no-cache',
+            }
+          });
+          const result = await res.json();
+          if (!res.ok) {
+            throw new Error(result.error || "Bütün dərslərin məlumatı tapılmadı.");
+          }
+          setAllLogs(result.dailyLogs || []);
+        } catch (err: unknown) {
+          setErrorAllLogs(err instanceof Error ? err.message : "Xəta baş verdi.");
+          setShowAllLogs(false);
+        } finally {
+          setLoadingAllLogs(false);
+        }
+      }
+    } else {
+      setShowAllLogs(false);
     }
   };
 
@@ -421,15 +466,52 @@ export default function Home() {
             {/* Detailed Daily Attendance Log */}
             {data.dailyLogs && data.dailyLogs.length > 0 && (
               <div className="bg-[#FCFDFF] border border-emerald-100 rounded-2xl p-4 sm:p-6 shadow-xl shadow-emerald-950/5">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <h4 className="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-[#009966]" /> Dərs Günləri Üzrə Detallı Jurnal
+                    <span className="normal-case text-slate-400 font-normal">
+                      ({showAllLogs && allLogs ? allLogs.length : data.dailyLogs.length} dərs)
+                    </span>
                   </h4>
-                  <span className="text-xs text-slate-500 font-medium">{data.dailyLogs.length} Dərs Qeydi</span>
+                  <div className="flex items-center gap-2 select-none">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleLogs(false)}
+                      className={`px-3 py-1 text-xs rounded-full font-semibold border transition-all cursor-pointer ${
+                        !showAllLogs
+                          ? "bg-[#ECFDF5] text-[#065F46] border-[#D1FAE5]"
+                          : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      Son 2 ay
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleLogs(true)}
+                      disabled={loadingAllLogs}
+                      className={`px-3 py-1 text-xs rounded-full font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                        showAllLogs
+                          ? "bg-[#ECFDF5] text-[#065F46] border-[#D1FAE5]"
+                          : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      {loadingAllLogs && (
+                        <div className="w-3 h-3 border-2 border-[#065F46]/30 border-t-[#065F46] rounded-full animate-spin" />
+                      )}
+                      Bütün müddət
+                    </button>
+                  </div>
                 </div>
 
+                {errorAllLogs && (
+                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+                    <span>{errorAllLogs}</span>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-96 overflow-y-auto pr-1 custom-scrollbar">
-                  {data.dailyLogs.map((log, idx) => {
+                  {(showAllLogs && allLogs ? allLogs : data.dailyLogs).map((log, idx) => {
                     const st = log.status.toLowerCase();
                     let badgeBg = "bg-slate-100 text-slate-700 border-slate-200";
                     let icon = null;
