@@ -1,0 +1,39 @@
+# Docker Compose configuration for Attendance Tracker Next.js Application
+# All settings are dynamically configurable via environment variables or a .env file.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NODE_ENV: ${NODE_ENV:-production}
+    container_name: ${CONTAINER_NAME:-attendance-tracker}
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:${PORT:-3000}"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - PORT=${PORT:-3000}
+      - GOOGLE_SHEET_ID=${GOOGLE_SHEET_ID}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:${PORT:-3000}/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - attendance-network
+
+networks:
+  attendance-network:
+    driver: bridge
+    name: ${NETWORK_NAME:-attendance-network}
